@@ -20,7 +20,11 @@ final class BmiCurves
             if ($end < $first) {
                 continue;
             }
-            $coordinates = range($first, (int) floor($end), $step);
+            // Built with a loop: since PHP 8.3, range() throws when $step exceeds the span (e.g. 731..745 by 30).
+            $coordinates = [];
+            for ($coordinate = $first; $coordinate <= (int) floor($end); $coordinate += $step) {
+                $coordinates[] = $coordinate;
+            }
             $coordinates[] = $end;
             $coordinates = array_unique($coordinates, SORT_NUMERIC);
             foreach ([-3, -2, 0, 1, 2, 3] as $z) {

@@ -25,11 +25,13 @@ final class VisitService
         private readonly VisitRepository $visits,
         private readonly SupplementRepository $supplements,
         private readonly VisitValidator $validator,
-        private readonly AuditLogger $audit
+        private readonly AuditLogger $audit,
+        private readonly ?AppointmentService $appointments = null
     ) {
     }
 
-    public function record(string $childId, array $input, int $actor, ?DateTimeImmutable $today = null): int
+    /** @param string|null $role the actor's role; needed only when the visit completes an appointment (spec 002 §4.2) */
+    public function record(string $childId, array $input, int $actor, ?DateTimeImmutable $today = null, ?string $role = null): int
     {
         if (preg_match('/\A[1-9][0-9]{0,9}\z/', $childId) !== 1 || (float) $childId > 4294967295) {
             throw new OutOfBoundsException('Child record not found.');
@@ -38,6 +40,11 @@ final class VisitService
             throw new InvalidArgumentException('Sign in again before saving.');
         }
         $data = $this->validator->validate($input, $today);
+        $appointmentId = $input['appointment_id'] ?? '';
+        if ($appointmentId !== '' && (!is_string($appointmentId) || preg_match('/\A[1-9][0-9]{0,9}\z/', $appointmentId) !== 1
+            || (float) $appointmentId > 4294967295 || $this->appointments === null || $role === null)) {
+            throw new InvalidArgumentException('Choose a valid appointment.');
+        }
         if ($this->pdo->inTransaction()) {
             throw new LogicException('Visit creation must own its transaction.');
         }
@@ -62,6 +69,9 @@ final class VisitService
                 $row += ['visit_id' => $id];
                 $supplementId = $this->supplements->insert($row);
                 $this->audit->log($actor, AuditAction::CREATE, 'supplements', $supplementId, [], $row);
+            }
+            if ($appointmentId !== '') {
+                $this->appointments->completeWithVisit((int) $appointmentId, (int) $childId, $id, $actor, $role);
             }
             $this->pdo->commit();
 

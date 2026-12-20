@@ -107,8 +107,8 @@ final class UserManagementTest extends TestCase
         $document = new DOMDocument();
         @$document->loadHTML($response->body);
         $xpath = new DOMXPath($document);
-        self::assertSame(3, $xpath->query('//form')->length);
-        self::assertSame(3, $xpath->query('//form/input[@name="_csrf_token"]')->length);
+        self::assertSame(3, $xpath->query('//main//form')->length);
+        self::assertSame(3, $xpath->query('//main//form/input[@name="_csrf_token"]')->length);
         self::assertStringContainsString('/admin/users', $this->dispatch('GET', '/login')->body);
     }
 

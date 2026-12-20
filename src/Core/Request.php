@@ -15,7 +15,8 @@ final class Request
         public readonly string $path,
         public readonly array $query = [],
         public readonly array $post = [],
-        public readonly string $ipAddress = '127.0.0.1'
+        public readonly string $ipAddress = '127.0.0.1',
+        public readonly array $files = []
     ) {
         $this->method = strtoupper($method);
 
@@ -31,7 +32,8 @@ final class Request
             explode('?', $_SERVER['REQUEST_URI'] ?? '/', 2)[0],
             $_GET,
             $_POST,
-            $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'
+            $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1',
+            $_FILES
         );
     }
 }

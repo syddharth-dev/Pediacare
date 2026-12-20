@@ -83,6 +83,15 @@ tests require a separate `pediacare_restore_test` database creation/drop permiss
 and access to the configured XAMPP clients. They refuse to use an already existing
 recovery test database; any database they create is removed afterward.
 
+## Attachment files (spec 002)
+
+Database backups contain attachment **records** but not the uploaded files. Copy the
+attachment folder (`storage/attachments/`, or the configured `attachments.directory`) to the
+same protected, off-server backup location at the same time as each database backup, and
+restore it alongside the database. Treat these files as health records: keep the copy
+encrypted and access-restricted. A restored database whose attachment files are missing shows
+the records but cannot download them.
+
 ## Recovery drill and incident recovery
 
 1. Keep the existing application database intact. Use a trusted backup file and

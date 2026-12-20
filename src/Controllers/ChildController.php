@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Pediacare\Controllers;
 
+use Pediacare\Support\Navigation;
 use InvalidArgumentException;
 use OutOfBoundsException;
 use Pediacare\Core\Csrf;
@@ -33,7 +34,10 @@ final class ChildController
         private readonly ChildFilterValidator $filters,
         private readonly GrowthHistoryService $growth,
         private readonly \Pediacare\Services\ImmunizationService $immunizations,
-        private readonly \Pediacare\Services\HealthTimelineService $timeline
+        private readonly \Pediacare\Services\HealthTimelineService $timeline,
+        private readonly ?\Pediacare\Services\MedicalRecordService $medical = null,
+        private readonly ?\Pediacare\Services\AttachmentService $attachments = null,
+        private readonly ?\Pediacare\Services\AppointmentService $appointments = null
     ) {
     }
 
@@ -54,9 +58,10 @@ final class ChildController
 
         return new Response($this->view->render('children/index', [
             'title' => 'Children', 'userName' => $this->auth->currentUser()['name'] ?? null,
-            'navigation' => $this->navigation('/children'), 'filters' => $filters,
+            'navigation' => Navigation::for($this->auth->currentUser()['role'] ?? '', '/children'), 'filters' => $filters,
             'ageGroups' => ChildFilterValidator::AGE_GROUPS, 'puroks' => $this->puroks->all(),
             'results' => $results, 'error' => $error,
+            'canRegister' => Permissions::allows($this->auth->currentUser()['role'] ?? '', 'children.create'),
             'previousUrl' => $results['page'] > 1 ? $pageUrl($results['page'] - 1) : null,
             'nextUrl' => $results['page'] < $results['pages'] ? $pageUrl($results['page'] + 1) : null,
         ]), $error === null ? 200 : 422, [
@@ -71,11 +76,15 @@ final class ChildController
 
     public function show(Request $request, string $id, ?string $error = null, array $input = []): Response
     {
-        $tabs = ['growth' => 'Growth', 'immunization' => 'Immunization', 'visits' => 'Visits'];
+        $role = $this->auth->currentUser()['role'] ?? '';
+        $canReadMedical = $this->medical !== null && Permissions::allows($role, 'medical.read');
+        $tabs = ['growth' => 'Growth', 'immunization' => 'Immunization', 'visits' => 'Visits']
+            + ($canReadMedical ? ['medical' => 'Medical'] : [])
+            + ($this->appointments !== null && Permissions::allows($role, 'appointments.read') ? ['appointments' => 'Appointments'] : []);
         $tab = $request->query['tab'] ?? 'growth';
         $headers = ['Content-Type' => 'text/html; charset=UTF-8', 'Cache-Control' => 'no-store'];
         if (!is_string($tab) || !isset($tabs[$tab])) {
-            return new Response('Choose Growth, Immunization, or Visits.', 400, $headers);
+            return new Response('Choose ' . implode(', ', $tabs) . '.', 400, $headers);
         }
         $child = $this->children->profile($id);
         if ($child === null) {
@@ -91,13 +100,22 @@ final class ChildController
 
         return new Response($this->view->render('children/profile', [
             'title' => 'Child profile', 'userName' => $this->auth->currentUser()['name'] ?? null,
-            'navigation' => $this->navigation('/children'), 'child' => $child,
+            'navigation' => Navigation::for($this->auth->currentUser()['role'] ?? '', '/children'), 'child' => $child,
             'tabs' => $tabs, 'tab' => $tab, 'messages' => $this->flash->pull(),
             'timeline' => $timeline,
             'previousTimelineUrl' => $timeline !== null && $timeline['page'] > 1 ? $timelineUrl($timeline['page'] - 1) : null,
             'nextTimelineUrl' => $timeline !== null && $timeline['page'] < $timeline['pages'] ? $timelineUrl($timeline['page'] + 1) : null,
             'growth' => $tab === 'growth' ? $this->growth->forChild($child) : null,
             'immunization' => $tab === 'immunization' ? $this->immunizations->forChild($child) : null,
+            'medical' => $tab === 'medical' ? $this->medical?->forChild((int) $child['id']) : null,
+            'attachments' => $tab === 'medical' && $this->attachments !== null ? $this->attachments->forChild((int) $child['id']) : [],
+            'medicalTypes' => \Pediacare\Validation\MedicalRecordValidator::TYPES,
+            'appointments' => $tab === 'appointments' ? $this->appointments->forChild((int) $child['id']) : [],
+            'canBook' => Permissions::allows($role, 'appointments.book'),
+            'userId' => (int) ($this->auth->currentUser()['id'] ?? 0), 'role' => $role,
+            'underweightAlert' => $this->growth->underweightAlert((int) $child['id']),
+            'severeAllergies' => $canReadMedical ? $this->medical->severeAllergies((int) $child['id']) : [],
+            'canManageMedical' => Permissions::allows($role, 'medical.manage'),
             'canImmunize' => Permissions::allows($this->auth->currentUser()['role'] ?? '', 'immunizations.create'),
             'growthIndicators' => ['wfa' => 'Weight-for-age', 'hfa' => 'Length/height-for-age',
                 'wfh' => 'Weight-for-length/height', 'bmi' => 'BMI-for-age'],
@@ -122,6 +140,8 @@ final class ChildController
                 'growth' => 'Record weight and length or height to monitor growth.',
                 'immunization' => 'Dose status follows the configured recommended age. Earliest dates also respect the previous dose interval.',
                 'visits' => 'Record health visits, referrals, supplements, and preventive services. Review all recorded health events in the timeline below.',
+                'appointments' => 'Appointments booked with a doctor. Record the visit from an appointment to mark it Completed, or mark it No-show or Cancelled.',
+                'medical' => 'Allergies, conditions and diagnoses, medicines and uploaded documents for this child.',
             ],
         ]), $error === null ? 200 : 422, $headers);
     }
@@ -233,7 +253,7 @@ final class ChildController
         $values = $this->values($input);
         return new Response($this->view->render('children/register', [
             'title' => $child === null ? 'Register child' : 'Edit child', 'userName' => $user['name'] ?? null,
-            'navigation' => $this->navigation($child === null ? '/children/new' : '/children'),
+            'navigation' => Navigation::for($this->auth->currentUser()['role'] ?? '', $child === null ? '/children/new' : '/children'),
             'formAction' => $child === null ? '/children' : '/children/' . $child['id'] . '/update',
             'intro' => $child === null ? 'Register a child aged 0–59 months. Required fields are marked “required”.'
                 : 'Edit child details. Required fields are marked “required”. Record number: ' . $child['record_no'] . '.',
@@ -252,27 +272,5 @@ final class ChildController
         ]), $error !== null ? 422 : ($duplicates !== [] ? 409 : 200), [
             'Content-Type' => 'text/html; charset=UTF-8', 'Cache-Control' => 'no-store',
         ]);
-    }
-
-    private function navigation(string $current): array
-    {
-        $user = $this->auth->currentUser();
-        $navigation = [['label' => 'Staff account', 'href' => '/login'],
-            ['label' => 'Malnutrition list', 'href' => '/reports/malnutrition'],
-            ['label' => 'Vaccine defaulters', 'href' => '/immunizations/defaulters'],
-            ['label' => 'Children', 'href' => '/children', 'current' => $current === '/children'],
-            ['label' => 'Register child', 'href' => '/children/new', 'current' => $current === '/children/new']];
-        if (Permissions::allows($user['role'] ?? '', 'users.manage')) {
-            $navigation = [...$navigation, ['label' => 'Manage users', 'href' => '/admin/users'],
-                ['label' => 'Manage puroks', 'href' => '/admin/puroks'],
-                ['label' => 'Vaccine schedule', 'href' => '/admin/schedule'], ['label' => 'Audit log', 'href' => '/admin/audit']];
-        }
-
-        if (Permissions::allows($user['role'] ?? '', 'reports.aggregate')) {
-            $navigation[] = ['label' => 'Nutritional summary', 'href' => '/reports/nutrition'];
-            $navigation[] = ['label' => 'Immunization summary', 'href' => '/reports/immunization'];
-        }
-
-        return $navigation;
     }
 }

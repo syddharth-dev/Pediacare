@@ -13,6 +13,9 @@ $iconPaths = [
     '/admin/audit' => 'M8 3H5v18h14V3h-3M8 2h8v4H8V2Zm0 8h8m-8 4h8m-8 4h5',
     '/reports/nutrition' => 'M4 3v18h17M8 16v-5m5 5V7m5 9v-7',
     '/reports/immunization' => 'M4 3v18h17M7 15l4-5 4 3 5-7',
+    '/appointments' => 'M4 5h16v16H4V5Zm3-3v6m10-6v6M4 11h16m-8 3v3l2 1',
+    '/doctor' => 'M6 3v6a4 4 0 0 0 8 0V3m-4 10v3a5 5 0 0 0 10 0v-2m0-2a2 2 0 1 0 0 4 2 2 0 0 0 0-4',
+    '/reports/referrals' => 'M14 4h6v6m0-6-9 9M10 6H4v14h14v-6',
 ];
 
 ?>

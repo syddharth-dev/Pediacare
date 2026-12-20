@@ -105,6 +105,28 @@ data is used, calculate expectations from that dataset explicitly.
     without page-wide horizontal overflow. Watch for application JavaScript
     errors during the workflow.
 
+## Spec 002 workflow: doctor, appointments, medical records, referrals
+
+13. **Doctor role (AC-15).** As Admin, create a fake Doctor. Sign in as the Doctor and confirm
+    the Doctor home opens. Open a child; confirm Edit, Archive, Add measurement and Register
+    child are not offered and that their URLs return 403.
+14. **Appointments (AC-16, AC-17).** As Staff, book two appointments for today with the Doctor and
+    one with another Doctor. As the Doctor, confirm only their two appear on Doctor home, in time
+    order. Choose Record visit on one: the visit saves and the appointment shows Completed. Mark the
+    other No-show and confirm `/appointments?status=NO_SHOW` lists it. Confirm the Doctor cannot
+    change the other Doctor's appointment (403) and that a BHW sees no status actions.
+15. **Medical records (AC-18, AC-19).** As the Doctor, add a severe allergy, a condition and a
+    medication; edit the condition and archive the medication. Confirm the severe allergy banner
+    and five audit entries. As BHW, confirm the Medical tab is read-only; as Viewer, confirm 403.
+16. **Attachments (AC-18, AC-20).** Upload a fake PDF and PNG; confirm both download. Try a text
+    file renamed `.pdf` and a file over 5 MB; both are refused. Sign out and request the download
+    URL: you are sent to login. As Viewer: 403.
+17. **Underweight alert (AC-21).** Save a fake measurement classified Underweight; confirm the
+    warning and the profile alert. Save a newer Normal measurement; the alert disappears.
+18. **Referral list (AC-22, AC-13).** Filter by date, purok and place; confirm the CSV has the
+    same rows as the screen. Confirm archived children appear only with Include archived and that
+    BHW and Viewer receive 403.
+
 ## Recorded local run — 2026-10-11
 
 Operator: Codex, using an isolated application copy, disposable MariaDB 10.4.32

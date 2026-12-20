@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Pediacare\Controllers\Admin;
 
+use Pediacare\Support\Navigation;
 use InvalidArgumentException;
 use OutOfBoundsException;
 use Pediacare\Core\Csrf;
@@ -157,11 +158,7 @@ final class ScheduleController
     {
         return new Response($this->view->render($template, $data + [
             'title' => 'Manage vaccine schedule', 'userName' => $this->auth->currentUser()['name'] ?? null,
-            'navigation' => [['label' => 'Staff account', 'href' => '/login'],
-                ['label' => 'Children', 'href' => '/children'], ['label' => 'Manage users', 'href' => '/admin/users'],
-                ['label' => 'Manage puroks', 'href' => '/admin/puroks'],
-                ['label' => 'Vaccine schedule', 'href' => '/admin/schedule', 'current' => true],
-                ['label' => 'Audit log', 'href' => '/admin/audit']],
+            'navigation' => Navigation::for($this->auth->currentUser()['role'] ?? '', '/admin/schedule'),
             'csrfToken' => $this->csrf->token(), 'messages' => $this->flash->pull(), 'error' => $error,
         ]), $error === null ? 200 : 422, ['Cache-Control' => 'no-store', 'Content-Type' => 'text/html; charset=UTF-8']);
     }

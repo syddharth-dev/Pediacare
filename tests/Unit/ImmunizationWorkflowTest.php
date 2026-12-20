@@ -208,7 +208,7 @@ final class ImmunizationWorkflowTest extends TestCase
         $document = new DOMDocument();
         @$document->loadHTML($response->body);
         $xpath = new DOMXPath($document);
-        self::assertSame(1, $xpath->query('//form/input[@name="_csrf_token"]')->length);
+        self::assertSame(1, $xpath->query('//main//form/input[@name="_csrf_token"]')->length);
         foreach ($xpath->query('//form//input[not(@type="hidden")] | //form//select') as $input) {
             self::assertSame(1, $xpath->query('//label[@for="' . $input->getAttribute('id') . '"]')->length);
         }

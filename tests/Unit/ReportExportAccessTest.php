@@ -64,7 +64,7 @@ final class ReportExportAccessTest extends TestCase
                     self::assertStringContainsString('data-print-report', $response->body);
                 }
                 if ($role === 'VIEWER') {
-                    self::assertStringNotContainsString('/children/', $response->body);
+                    self::assertDoesNotMatchRegularExpression('#/children/\d#', $response->body, 'No link to an individual child record');
                     self::assertStringNotContainsString('Record number', $response->body);
                 }
             }

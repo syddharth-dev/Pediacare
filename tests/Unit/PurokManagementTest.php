@@ -106,8 +106,8 @@ final class PurokManagementTest extends TestCase
         $document = new DOMDocument();
         @$document->loadHTML($response->body);
         $xpath = new DOMXPath($document);
-        self::assertSame(2, $xpath->query('//form')->length);
-        self::assertSame(2, $xpath->query('//form/input[@name="_csrf_token"]')->length);
+        self::assertSame(2, $xpath->query('//main//form')->length);
+        self::assertSame(2, $xpath->query('//main//form/input[@name="_csrf_token"]')->length);
         self::assertSame(2, $xpath->query('//label[@for="name" or @for="name-7"]')->length);
     }
 

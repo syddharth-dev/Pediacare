@@ -27,6 +27,46 @@ return [
         ['method' => 'GET', 'path' => '/children/{id}/visits/new', 'handler' => [\Pediacare\Controllers\VisitController::class, 'create']],
         ['method' => 'POST', 'path' => '/children/{id}/visits', 'handler' => [\Pediacare\Controllers\VisitController::class, 'store']],
     ]),
+    // Spec 002 §4.3: medical background entries (AC-18, AC-19).
+    ...array_map(static fn (array $route): array => $route + [
+        'middleware' => [AuthMiddleware::class, RoleMiddleware::class],
+        'roles' => Permissions::roles('medical.manage'),
+    ], [
+        ['method' => 'GET', 'path' => '/children/{id}/medical/{type}/new', 'handler' => [\Pediacare\Controllers\MedicalRecordController::class, 'create']],
+        ['method' => 'POST', 'path' => '/children/{id}/medical/{type}', 'handler' => [\Pediacare\Controllers\MedicalRecordController::class, 'store']],
+        ['method' => 'GET', 'path' => '/children/{id}/medical/{type}/{entryId}/edit', 'handler' => [\Pediacare\Controllers\MedicalRecordController::class, 'edit']],
+        ['method' => 'POST', 'path' => '/children/{id}/medical/{type}/{entryId}', 'handler' => [\Pediacare\Controllers\MedicalRecordController::class, 'update']],
+        ['method' => 'POST', 'path' => '/children/{id}/medical/{type}/{entryId}/archive', 'handler' => [\Pediacare\Controllers\MedicalRecordController::class, 'archive']],
+    ]),
+    // Spec 002 §4.3 attachments: '/new' is listed before the download route so it matches first.
+    ...array_map(static fn (array $route): array => $route + [
+        'middleware' => [AuthMiddleware::class, RoleMiddleware::class],
+        'roles' => Permissions::roles('medical.manage'),
+    ], [
+        ['method' => 'GET', 'path' => '/children/{id}/attachments/new', 'handler' => [\Pediacare\Controllers\AttachmentController::class, 'create']],
+        ['method' => 'POST', 'path' => '/children/{id}/attachments', 'handler' => [\Pediacare\Controllers\AttachmentController::class, 'store']],
+        ['method' => 'POST', 'path' => '/children/{id}/attachments/{attachmentId}/archive', 'handler' => [\Pediacare\Controllers\AttachmentController::class, 'archive']],
+    ]),
+    ['method' => 'GET', 'path' => '/children/{id}/attachments/{attachmentId}', 'handler' => [\Pediacare\Controllers\AttachmentController::class, 'download'],
+        'middleware' => [AuthMiddleware::class, RoleMiddleware::class], 'roles' => Permissions::roles('medical.read')],
+    // Spec 002 §4.5: referral list (AC-22).
+    ['method' => 'GET', 'path' => '/reports/referrals', 'handler' => [\Pediacare\Controllers\ReferralController::class, 'index'],
+        'middleware' => [AuthMiddleware::class, RoleMiddleware::class], 'roles' => Permissions::roles('referrals.read')],
+    // Spec 002 §4.1: Doctor home (AC-16).
+    ['method' => 'GET', 'path' => '/doctor', 'handler' => [\Pediacare\Controllers\DoctorController::class, 'home'],
+        'middleware' => [AuthMiddleware::class, RoleMiddleware::class], 'roles' => Permissions::roles('doctor.home')],
+    // Spec 002 §4.2: appointments (AC-17).
+    ['method' => 'GET', 'path' => '/appointments', 'handler' => [\Pediacare\Controllers\AppointmentController::class, 'index'],
+        'middleware' => [AuthMiddleware::class, RoleMiddleware::class], 'roles' => Permissions::roles('appointments.read')],
+    ['method' => 'POST', 'path' => '/appointments/{id}/status', 'handler' => [\Pediacare\Controllers\AppointmentController::class, 'status'],
+        'middleware' => [AuthMiddleware::class, RoleMiddleware::class], 'roles' => Permissions::roles('appointments.status')],
+    ...array_map(static fn (array $route): array => $route + [
+        'middleware' => [AuthMiddleware::class, RoleMiddleware::class],
+        'roles' => Permissions::roles('appointments.book'),
+    ], [
+        ['method' => 'GET', 'path' => '/children/{id}/appointments/new', 'handler' => [\Pediacare\Controllers\AppointmentController::class, 'create']],
+        ['method' => 'POST', 'path' => '/children/{id}/appointments', 'handler' => [\Pediacare\Controllers\AppointmentController::class, 'store']],
+    ]),
     ['method' => 'GET', 'path' => '/immunizations/defaulters', 'handler' => [\Pediacare\Controllers\DefaulterController::class, 'index'],
         'middleware' => [AuthMiddleware::class, RoleMiddleware::class], 'roles' => Permissions::roles('children.read')],
     ...array_map(static fn (array $route): array => $route + [
@@ -101,6 +141,9 @@ return [
         ['method' => 'POST', 'path' => '/admin/users/{id}/deactivate', 'handler' => [UserController::class, 'deactivate']],
         ['method' => 'POST', 'path' => '/admin/users/{id}/role', 'handler' => [UserController::class, 'changeRole']],
     ]),
+    // Spec 003: the logo and the bare address open the workspace (or the login form).
+    ['method' => 'GET', 'path' => '/', 'handler' => [AuthController::class, 'home'],
+        'middleware' => [AuthMiddleware::class, RoleMiddleware::class], 'roles' => Permissions::roles('session.logout')],
     ['method' => 'GET', 'path' => '/login', 'handler' => [AuthController::class, 'form']],
     ['method' => 'POST', 'path' => '/login', 'handler' => [AuthController::class, 'login']],
     [

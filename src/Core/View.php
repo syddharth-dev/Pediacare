@@ -9,9 +9,18 @@ use Throwable;
 
 final class View
 {
+    /** @var array<string, callable(): mixed> values every layout may use, resolved only when a page is rendered */
+    private array $shared = [];
+
     public function __construct(private readonly string $directory)
     {
         require_once dirname(__DIR__) . '/Support/helpers.php';
+    }
+
+    /** Spec 003 §3.3: e.g. the signed-in account shown in the sidebar on every page. */
+    public function share(string $name, callable $resolver): void
+    {
+        $this->shared[$name] = $resolver;
     }
 
     public function render(string $template, array $data = [], ?string $layout = 'layouts/main'): string
@@ -23,6 +32,9 @@ final class View
             if ($layout === null) {
                 $this->partial($template, $data);
             } else {
+                foreach ($this->shared as $name => $resolver) {
+                    $data[$name] ??= $resolver();
+                }
                 // Render trusted templates directly; all scalar values are escaped inside them.
                 $data['content'] = function () use ($template, $data): void {
                     $this->partial($template, $data);

@@ -1,0 +1,21 @@
+CREATE TABLE appointments (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    child_id INT UNSIGNED NOT NULL,
+    doctor_id INT UNSIGNED NOT NULL,
+    scheduled_at DATETIME NOT NULL,
+    reason VARCHAR(255) NOT NULL,
+    notes TEXT NULL,
+    status ENUM('SCHEDULED', 'COMPLETED', 'CANCELLED', 'NO_SHOW') NOT NULL DEFAULT 'SCHEDULED',
+    visit_id INT UNSIGNED NULL UNIQUE,
+    booked_by INT UNSIGNED NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT appointments_child_fk FOREIGN KEY (child_id) REFERENCES children(id) ON DELETE RESTRICT,
+    CONSTRAINT appointments_doctor_fk FOREIGN KEY (doctor_id) REFERENCES users(id) ON DELETE RESTRICT,
+    CONSTRAINT appointments_visit_fk FOREIGN KEY (visit_id) REFERENCES visits(id) ON DELETE RESTRICT,
+    CONSTRAINT appointments_booker_fk FOREIGN KEY (booked_by) REFERENCES users(id) ON DELETE RESTRICT,
+    CONSTRAINT appointments_completed_visit CHECK ((status = 'COMPLETED') = (visit_id IS NOT NULL)),
+    INDEX appointments_doctor_time (doctor_id, scheduled_at),
+    INDEX appointments_child_time (child_id, scheduled_at),
+    INDEX appointments_status_time (status, scheduled_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

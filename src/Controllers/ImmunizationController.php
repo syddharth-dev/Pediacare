@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Pediacare\Controllers;
 
+use Pediacare\Support\Navigation;
 use InvalidArgumentException;
 use OutOfBoundsException;
 use Pediacare\Core\Csrf;
@@ -68,7 +69,7 @@ final class ImmunizationController
 
         return new Response($this->view->render('immunizations/create', [
             'title' => 'Record vaccine', 'userName' => $this->auth->currentUser()['name'] ?? null,
-            'navigation' => [['label' => 'Children', 'href' => '/children']], 'child' => $child,
+            'navigation' => Navigation::for($this->auth->currentUser()['role'] ?? '', '/children'), 'child' => $child,
             'immunization' => $this->immunizations->forChild($child), 'values' => $values,
             'today' => date('Y-m-d'), 'csrfToken' => $this->csrf->token(), 'error' => $error,
         ]), $error === null ? 200 : 422, $headers);

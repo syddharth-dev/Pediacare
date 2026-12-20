@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Pediacare\Controllers\Admin;
 
+use Pediacare\Support\Navigation;
 use InvalidArgumentException;
 use Pediacare\Core\Csrf;
 use Pediacare\Core\Flash;
@@ -81,15 +82,9 @@ final class UserController
 
         return new Response($this->view->render('admin/users', [
             'title' => 'Manage users', 'userName' => $user['name'] ?? null,
-            'navigation' => [['label' => 'Staff account', 'href' => '/login'],
-                ['label' => 'Register child', 'href' => '/children/new'],
-                ['label' => 'Children', 'href' => '/children'],
-                ['label' => 'Manage users', 'href' => '/admin/users', 'current' => true],
-                ['label' => 'Manage puroks', 'href' => '/admin/puroks'],
-                ['label' => 'Vaccine schedule', 'href' => '/admin/schedule'],
-                ['label' => 'Audit log', 'href' => '/admin/audit']],
+            'navigation' => Navigation::for($this->auth->currentUser()['role'] ?? '', '/admin/users'),
             'users' => $this->users->all(), 'roles' => Permissions::roles('session.logout'),
-            'roleLabels' => ['ADMIN' => 'Admin', 'STAFF' => 'Health Staff', 'BHW' => 'BHW', 'VIEWER' => 'Viewer'],
+            'roleLabels' => ['ADMIN' => 'Admin', 'STAFF' => 'Health Staff', 'BHW' => 'BHW', 'VIEWER' => 'Viewer', 'DOCTOR' => 'Doctor'],
             'csrfToken' => $this->csrf->token(), 'messages' => $this->flash->pull(),
             'error' => $error, 'values' => $values,
         ]), $error === null ? 200 : 422);

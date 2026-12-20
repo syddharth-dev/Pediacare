@@ -44,7 +44,7 @@ final class MonthlyImmunizationReportTest extends TestCase
                 self::assertStringContainsString('&lt;FAKE &amp; Vaccine&gt;', $response->body);
                 self::assertMatchesRegularExpression('/Children completing FIC\s*3\b/', strip_tags($response->body));
                 self::assertStringContainsString('<td>5</td>', $response->body);
-                self::assertStringNotContainsString('/children/', $response->body);
+                self::assertDoesNotMatchRegularExpression('#/children/\d#', $response->body, 'No link to an individual child record');
                 self::assertStringNotContainsString('name="purok_id"', $response->body);
                 self::assertStringContainsString('for="month"', $response->body);
             } elseif ($role === null) {

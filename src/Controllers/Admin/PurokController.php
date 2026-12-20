@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Pediacare\Controllers\Admin;
 
+use Pediacare\Support\Navigation;
 use InvalidArgumentException;
 use Pediacare\Core\Csrf;
 use Pediacare\Core\Flash;
@@ -59,13 +60,7 @@ final class PurokController
     {
         return new Response($this->view->render('admin/puroks', [
             'title' => 'Manage puroks and sitios', 'userName' => $this->auth->currentUser()['name'] ?? null,
-            'navigation' => [['label' => 'Staff account', 'href' => '/login'],
-                ['label' => 'Register child', 'href' => '/children/new'],
-                ['label' => 'Children', 'href' => '/children'],
-                ['label' => 'Manage users', 'href' => '/admin/users'],
-                ['label' => 'Manage puroks', 'href' => '/admin/puroks', 'current' => true],
-                ['label' => 'Vaccine schedule', 'href' => '/admin/schedule'],
-                ['label' => 'Audit log', 'href' => '/admin/audit']],
+            'navigation' => Navigation::for($this->auth->currentUser()['role'] ?? '', '/admin/puroks'),
             'puroks' => $this->puroks->all(), 'csrfToken' => $this->csrf->token(),
             'messages' => $this->flash->pull(), 'error' => $error, 'editId' => $editId,
             'name' => is_string($input['name'] ?? null) ? $input['name'] : '',

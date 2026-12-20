@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Pediacare\Controllers;
 
+use Pediacare\Support\Navigation;
 use InvalidArgumentException;
 use OutOfBoundsException;
 use Pediacare\Core\Csrf;
@@ -51,6 +52,10 @@ final class MeasurementController
             return $this->page($id, $request->post, null, $result);
         }
         $this->flash->add('Measurement saved.');
+        $alert = \Pediacare\Domain\Growth\UnderweightAlert::fromMeasurement($result->data);
+        if ($alert !== null) {
+            $this->flash->add('This measurement is ' . $alert->message(), $alert->severe ? 'error' : 'warning');
+        }
 
         return Response::redirect('/children/' . (int) $id . '?tab=growth');
     }
@@ -75,7 +80,7 @@ final class MeasurementController
 
         return new Response($this->view->render('measurements/create', [
             'title' => 'Add measurement', 'userName' => $this->auth->currentUser()['name'] ?? null,
-            'navigation' => [['label' => 'Children', 'href' => '/children']],
+            'navigation' => Navigation::for($this->auth->currentUser()['role'] ?? '', '/children'),
             'child' => $child, 'values' => $values, 'fields' => MeasurementValidator::FIELDS,
             'error' => $error, 'result' => $result, 'today' => date('Y-m-d'),
             'csrfToken' => $this->csrf->token(),

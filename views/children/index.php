@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 ?>
 <section aria-label="Find children">
-    <div class="section-intro"><div><h2>Find a child record</h2><p>Search by name, record number, or guardian. Ages use completed months as of today.</p></div><a class="button-primary" href="/children/new">Register child</a></div>
+    <div class="section-intro"><div><h2>Find a child record</h2><p>Search by name, record number, or guardian. Ages use completed months as of today.</p></div><?php if ($canRegister ?? false): ?><a class="button-primary" href="/children/new">Register child</a><?php endif; ?></div>
     <?php if ($error !== null): ?>
         <div id="child-error" class="notice notice-error" role="alert" tabindex="-1"><p><?= e($error) ?></p></div>
     <?php endif; ?>
@@ -54,8 +54,8 @@ declare(strict_types=1);
         <div class="account-card empty-state">
             <span class="empty-state-icon" aria-hidden="true"><?php $view->partial('partials/navigation-icon', ['href' => '/children']); ?></span>
             <h3>No matching records</h3>
-            <p>No children match these filters. Clear the filters or register a child.</p>
-            <div><a class="button-secondary" href="/children">Clear filters</a><a class="button-primary" href="/children/new">Register child</a></div>
+            <p>No children match these filters. Clear the filters<?= ($canRegister ?? false) ? ' or register a child' : '' ?>.</p>
+            <div><a class="button-secondary" href="/children">Clear filters</a><?php if ($canRegister ?? false): ?><a class="button-primary" href="/children/new">Register child</a><?php endif; ?></div>
         </div>
     <?php else: ?>
         <p class="child-result-count">Showing <?= e($results['from']) ?>–<?= e($results['to']) ?> of <?= e($results['total']) ?> children.</p>

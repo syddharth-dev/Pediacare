@@ -89,7 +89,7 @@ final class NutritionalReportTest extends TestCase
         self::assertSame('no-store', $response->headers['Cache-Control']);
         self::assertMatchesRegularExpression('/Children counted\s*2\b/', strip_tags($response->body));
         self::assertStringContainsString('Not available', $response->body);
-        self::assertStringNotContainsString('/children/', $response->body);
+        self::assertDoesNotMatchRegularExpression('#/children/\d#', $response->body, 'No link to an individual child record');
         self::assertStringNotContainsString('<FAKE & Purok>', $response->body);
         if ($role === 'VIEWER') {
             self::assertStringNotContainsString('FAKE &amp; Purok', $response->body);
@@ -163,7 +163,7 @@ final class NutritionalReportTest extends TestCase
         self::assertStringContainsString('class="report-page report-print"', $print->body);
         self::assertStringContainsString('data-print-report', $print->body);
         self::assertMatchesRegularExpression('/Children counted\s*3\b/', strip_tags($print->body));
-        self::assertStringNotContainsString('/children/', $print->body);
+        self::assertDoesNotMatchRegularExpression('#/children/\d#', $print->body, 'No link to an individual child record');
     }
 
     public function test_AC10_saved_categories_total_independently_for_each_sex_and_purok(): void

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 220" width="240" height="220">
+  <!-- Spec 003 §3.5: glass heart with a cross, echoing the heart-and-cross in the PediaCare logo. Brand colours only. -->
+  <defs>
+    <radialGradient id="body" cx="38%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#fde4f6"/>
+      <stop offset=".32" stop-color="#d9b5f1"/>
+      <stop offset=".66" stop-color="#8f96ea"/>
+      <stop offset=".9" stop-color="#5b65dc"/>
+      <stop offset="1" stop-color="#3d46b8"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity=".15"/>
+    </linearGradient>
+    <radialGradient id="shine" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="badge" cx="40%" cy="35%" r="75%">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e3e5fb"/>
+    </radialGradient>
+  </defs>
+  <path d="M120 206C62 166 14 126 14 74 14 40 40 14 72 14c20 0 37 10 48 26 11-16 28-26 48-26 32 0 58 26 58 60 0 52-48 92-106 132Z"
+        fill="url(#body)" stroke="url(#rim)" stroke-width="3"/>
+  <path d="M120 196C70 160 30 124 30 80" fill="none" stroke="#3d46b8" stroke-opacity=".25" stroke-width="10" stroke-linecap="round"/>
+  <ellipse cx="68" cy="58" rx="26" ry="16" transform="rotate(-28 68 58)" fill="url(#shine)"/>
+  <ellipse cx="172" cy="150" rx="12" ry="7" transform="rotate(-40 172 150)" fill="url(#shine)" opacity=".6"/>
+  <g transform="translate(164 52)">
+    <circle r="30" fill="url(#badge)" stroke="#ffffff" stroke-width="2"/>
+    <path d="M-6-17h12v11h11v12H6v11H-6V6h-11V-6h11z" fill="#5b65dc"/>
+  </g>
+</svg>

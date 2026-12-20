@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Pediacare\Controllers\Admin;
 
+use Pediacare\Support\Navigation;
 use InvalidArgumentException;
 use Pediacare\Core\Request;
 use Pediacare\Core\Response;
@@ -38,13 +39,7 @@ final class AuditController
 
         return new Response($this->view->render('admin/audit', [
             'title' => 'Audit log', 'userName' => $this->auth->currentUser()['name'] ?? null,
-            'navigation' => [['label' => 'Staff account', 'href' => '/login'],
-                ['label' => 'Children', 'href' => '/children'],
-                ['label' => 'Register child', 'href' => '/children/new'],
-                ['label' => 'Manage users', 'href' => '/admin/users'],
-                ['label' => 'Manage puroks', 'href' => '/admin/puroks'],
-                ['label' => 'Vaccine schedule', 'href' => '/admin/schedule'],
-                ['label' => 'Audit log', 'href' => '/admin/audit', 'current' => true]],
+            'navigation' => Navigation::for($this->auth->currentUser()['role'] ?? '', '/admin/audit'),
             'users' => $this->users->all(), 'entities' => $this->audit->entities(),
             'filters' => $filters, 'entries' => $entries, 'error' => $error,
         ]), $error === null ? 200 : 422);

@@ -73,7 +73,19 @@ return (static function (): Container {
     $container->register(PDO::class, static fn (Container $container): PDO => Database::connect(
         $container->config['database']
     ));
-    $container->register(View::class, static fn (Container $container): View => new View(dirname(__DIR__) . '/views'));
+    $container->register(View::class, static function (Container $container): View {
+        $view = new View(dirname(__DIR__) . '/views');
+        // Spec 003 §3.3: the signed-in account and its sign-out token, shown in the sidebar on every page.
+        $view->share('account', static function () use ($container): ?array {
+            $user = $container->get(AuthService::class)->currentUser();
+
+            return $user === null ? null : ['name' => (string) ($user['name'] ?? ''),
+                'role' => \Pediacare\Support\Permissions::label((string) ($user['role'] ?? ''))];
+        });
+        $view->share('layoutCsrfToken', static fn (): string => $container->get(Csrf::class)->token());
+
+        return $view;
+    });
     $container->register(UserRepository::class, static fn (Container $container): UserRepository => new UserRepository(
         $container->get(PDO::class)
     ));
@@ -84,7 +96,14 @@ return (static function (): Container {
         $container->get(UserRepository::class), $container->get(LoginAttemptRepository::class), $container->get(Session::class)
     ));
     $container->register(AuthController::class, static fn (Container $container): AuthController => new AuthController(
-        $container->get(AuthService::class), $container->get(Csrf::class), $container->get(View::class)
+        $container->get(AuthService::class), $container->get(Csrf::class), $container->get(View::class),
+        // Spec 003 §3.1: live workspace figures.
+        new \Pediacare\Services\WorkspaceService(
+            new \Pediacare\Repositories\WorkspaceRepository($container->get(PDO::class)),
+            new \Pediacare\Repositories\DoctorHomeRepository($container->get(PDO::class)),
+            new \Pediacare\Repositories\AppointmentRepository($container->get(PDO::class)),
+            $container->get(\Pediacare\Services\ImmunizationService::class)
+        )
     ));
     $container->register(AuthMiddleware::class, static fn (Container $container): AuthMiddleware => new AuthMiddleware(
         $container->get(AuthService::class)
@@ -149,7 +168,9 @@ return (static function (): Container {
         $container->get(ChildService::class), $container->get(PurokService::class), $container->get(AuthService::class),
         $container->get(Csrf::class), $container->get(Flash::class), $container->get(DuplicateConfirmation::class),
             $container->get(View::class), new ChildFilterValidator(), $container->get(\Pediacare\Services\GrowthHistoryService::class),
-            $container->get(\Pediacare\Services\ImmunizationService::class), $container->get(\Pediacare\Services\HealthTimelineService::class)
+            $container->get(\Pediacare\Services\ImmunizationService::class), $container->get(\Pediacare\Services\HealthTimelineService::class),
+            $container->get(\Pediacare\Services\MedicalRecordService::class), $container->get(\Pediacare\Services\AttachmentService::class),
+            $container->get(\Pediacare\Services\AppointmentService::class)
     ));
 
     $container->register(MeasurementRepository::class, static fn (Container $container): MeasurementRepository => new MeasurementRepository($container->get(PDO::class)));
@@ -199,7 +220,8 @@ return (static function (): Container {
     $container->register(\Pediacare\Repositories\SupplementRepository::class, static fn (Container $container): \Pediacare\Repositories\SupplementRepository => new \Pediacare\Repositories\SupplementRepository($container->get(PDO::class)));
     $container->register(\Pediacare\Services\VisitService::class, static fn (Container $container): \Pediacare\Services\VisitService => new \Pediacare\Services\VisitService(
         $container->get(PDO::class), $container->get(ChildRepository::class), $container->get(\Pediacare\Repositories\VisitRepository::class),
-        $container->get(\Pediacare\Repositories\SupplementRepository::class), new \Pediacare\Validation\VisitValidator(), $container->get(AuditLogger::class)
+        $container->get(\Pediacare\Repositories\SupplementRepository::class), new \Pediacare\Validation\VisitValidator(), $container->get(AuditLogger::class),
+        $container->get(\Pediacare\Services\AppointmentService::class)
     ));
     $container->register(\Pediacare\Controllers\VisitController::class, static fn (Container $container): \Pediacare\Controllers\VisitController => new \Pediacare\Controllers\VisitController(
         $container->get(\Pediacare\Services\VisitService::class), $container->get(ChildService::class),
@@ -217,6 +239,51 @@ return (static function (): Container {
     ));
     $container->register(\Pediacare\Controllers\ReportController::class, static fn (Container $container): \Pediacare\Controllers\ReportController => new \Pediacare\Controllers\ReportController(
         $container->get(\Pediacare\Services\ReportService::class), $container->get(AuthService::class), $container->get(Csrf::class), $container->get(View::class)
+    ));
+
+    // Spec 002: medical records.
+    $container->register(\Pediacare\Repositories\MedicalRecordRepository::class, static fn (Container $container): \Pediacare\Repositories\MedicalRecordRepository => new \Pediacare\Repositories\MedicalRecordRepository($container->get(PDO::class)));
+    $container->register(\Pediacare\Services\MedicalRecordService::class, static fn (Container $container): \Pediacare\Services\MedicalRecordService => new \Pediacare\Services\MedicalRecordService(
+        $container->get(PDO::class), $container->get(ChildRepository::class), $container->get(\Pediacare\Repositories\MedicalRecordRepository::class),
+        new \Pediacare\Validation\MedicalRecordValidator(), $container->get(AuditLogger::class)
+    ));
+    $container->register(\Pediacare\Controllers\MedicalRecordController::class, static fn (Container $container): \Pediacare\Controllers\MedicalRecordController => new \Pediacare\Controllers\MedicalRecordController(
+        $container->get(\Pediacare\Services\MedicalRecordService::class), $container->get(ChildService::class),
+        $container->get(AuthService::class), $container->get(Csrf::class), $container->get(Flash::class), $container->get(View::class)
+    ));
+
+    $container->register(\Pediacare\Services\AttachmentService::class, static fn (Container $container): \Pediacare\Services\AttachmentService => new \Pediacare\Services\AttachmentService(
+        $container->get(PDO::class), $container->get(ChildRepository::class),
+        new \Pediacare\Repositories\AttachmentRepository($container->get(PDO::class)),
+        new \Pediacare\Support\AttachmentStorage(($container->config['attachments']['directory'] ?? '') ?: dirname(__DIR__) . '/storage/attachments'),
+        new \Pediacare\Validation\AttachmentValidator(), $container->get(AuditLogger::class)
+    ));
+    $container->register(\Pediacare\Controllers\AttachmentController::class, static fn (Container $container): \Pediacare\Controllers\AttachmentController => new \Pediacare\Controllers\AttachmentController(
+        $container->get(\Pediacare\Services\AttachmentService::class), $container->get(ChildService::class),
+        $container->get(AuthService::class), $container->get(Csrf::class), $container->get(Flash::class), $container->get(View::class)
+    ));
+
+    // Spec 002: appointments.
+    $container->register(\Pediacare\Services\AppointmentService::class, static fn (Container $container): \Pediacare\Services\AppointmentService => new \Pediacare\Services\AppointmentService(
+        $container->get(PDO::class), $container->get(ChildRepository::class),
+        new \Pediacare\Repositories\AppointmentRepository($container->get(PDO::class)),
+        new \Pediacare\Validation\AppointmentValidator(), $container->get(AuditLogger::class)
+    ));
+    $container->register(\Pediacare\Controllers\AppointmentController::class, static fn (Container $container): \Pediacare\Controllers\AppointmentController => new \Pediacare\Controllers\AppointmentController(
+        $container->get(\Pediacare\Services\AppointmentService::class), $container->get(ChildService::class),
+        $container->get(AuthService::class), $container->get(Csrf::class), $container->get(Flash::class), $container->get(View::class)
+    ));
+
+    $container->register(\Pediacare\Controllers\DoctorController::class, static fn (Container $container): \Pediacare\Controllers\DoctorController => new \Pediacare\Controllers\DoctorController(
+        new \Pediacare\Services\DoctorHomeService($container->get(\Pediacare\Services\AppointmentService::class),
+            new \Pediacare\Repositories\DoctorHomeRepository($container->get(PDO::class))),
+        $container->get(AuthService::class), $container->get(Csrf::class), $container->get(Flash::class), $container->get(View::class)
+    ));
+
+    $container->register(\Pediacare\Controllers\ReferralController::class, static fn (Container $container): \Pediacare\Controllers\ReferralController => new \Pediacare\Controllers\ReferralController(
+        new \Pediacare\Services\ReferralReportService(new \Pediacare\Repositories\ReferralRepository($container->get(PDO::class)),
+            new \Pediacare\Validation\ReferralFilterValidator()),
+        $container->get(PurokService::class), $container->get(AuthService::class), $container->get(View::class)
     ));
 
     return $container;

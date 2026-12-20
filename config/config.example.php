@@ -18,6 +18,10 @@ return [
         'mysqldump' => 'C:/xampp/mysql/bin/mysqldump.exe',
         'mysql' => 'C:/xampp/mysql/bin/mysql.exe',
     ],
+    'attachments' => [
+        // Optional private directory OUTSIDE public/. Empty uses storage/attachments. Back it up with the database.
+        'directory' => '',
+    ],
     'database' => [
         'host' => '127.0.0.1',
         'port' => 3306,

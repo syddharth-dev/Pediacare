@@ -194,7 +194,7 @@ final class ChildRegistrationTest extends TestCase
         $document = new DOMDocument();
         @$document->loadHTML($response->body);
         $xpath = new DOMXPath($document);
-        self::assertSame(1, $xpath->query('//form/input[@name="_csrf_token"]')->length);
+        self::assertSame(1, $xpath->query('//main//form/input[@name="_csrf_token"]')->length);
         foreach ($xpath->query('//input[not(@type="hidden")]|//select|//textarea') as $control) {
             self::assertSame(1, $xpath->query('//label[@for="' . $control->getAttribute('id') . '"]')->length);
         }
@@ -406,7 +406,7 @@ final class ChildRegistrationTest extends TestCase
             self::assertSame(1, $selected->length);
             self::assertSame($label, $selected->item(0)->textContent);
             self::assertSame('/children/9?tab=' . $tab, $selected->item(0)->getAttribute('href'));
-            self::assertSame($role === 'BHW' ? 0 : 1, $xpath->query('//form[@method="post"]')->length);
+            self::assertSame($role === 'BHW' ? 0 : 1, $xpath->query('//main//form[@method="post"]')->length);
         }
     }
 
@@ -530,7 +530,7 @@ final class ChildRegistrationTest extends TestCase
             @$document->loadHTML($response->body);
             $xpath = new DOMXPath($document);
             self::assertSame(1, $xpath->query('//details//form[@action="/children/9/' . $action . '"]')->length);
-            self::assertSame(1, $xpath->query('//form/input[@name="_csrf_token"]')->length);
+            self::assertSame(1, $xpath->query('//main//form/input[@name="_csrf_token"]')->length);
             self::assertSame(1, $xpath->query('//textarea[@name="reason" and @required]')->length);
             self::assertSame(1, $xpath->query('//input[@name="confirm" and @required]')->length);
         }

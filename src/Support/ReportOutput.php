@@ -37,6 +37,7 @@ final class ReportOutput
             'immunization' => self::immunizationRows($results),
             'malnutrition' => self::malnutritionRows($results),
             'defaulters' => self::defaulterRows($results),
+            'referrals' => self::referralRows($results),
             default => throw new InvalidArgumentException('Unknown report.'),
         };
         $stream = fopen('php://temp', 'w+b');
@@ -112,6 +113,17 @@ final class ReportOutput
         $rows = [['Record number', 'Child', 'Purok or sitio', 'Overdue doses']];
         foreach ($results['children'] as $child) {
             $rows[] = [$child['record_no'], $child['full_name'], $child['purok_name'], implode('; ', $child['overdue'])];
+        }
+
+        return $rows;
+    }
+
+    private static function referralRows(array $results): array
+    {
+        $rows = [['Visit date', 'Record number', 'Child', 'Purok or sitio', 'Referred to', 'Reason', 'Referred by', 'Archived']];
+        foreach ($results['referrals'] as $referral) {
+            $rows[] = [$referral['visit_date'], $referral['record_no'], $referral['child_name'], $referral['purok_name'],
+                $referral['referred_to'] ?? '', $referral['reason'], $referral['referred_by'], $referral['archived_at'] === null ? 'No' : 'Yes'];
         }
 
         return $rows;

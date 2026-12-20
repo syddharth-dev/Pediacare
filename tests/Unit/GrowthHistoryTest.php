@@ -67,6 +67,15 @@ final class GrowthHistoryTest extends TestCase
         self::assertCount(6, BmiCurves::points(self::$table, Sex::MALE, 6));
     }
 
+    public function test_AC06_chart_for_child_just_past_two_years_does_not_crash(): void
+    {
+        // 745 days: the 731-day segment is shorter than its 30-day step (PHP 8.3+ range() threw here).
+        $curves = BmiCurves::points(self::$table, Sex::FEMALE, 745 / 30.4375);
+        $second = array_values(array_filter($curves, static fn (array $c): bool => $c['data'][0]['x'] * 30.4375 >= 730.5));
+        self::assertCount(6, $second);
+        self::assertCount(2, $second[0]['data'], 'Segment start and the child’s age');
+    }
+
     public function test_AC06_history_preserves_saved_results_and_chart_uses_exact_age_and_current_sex(): void
     {
         $rows = [$this->row(['measured_at' => '2005-02-01', 'id' => 2, 'bmi' => '15.67', 'implausible_confirmed' => 1]), $this->row()];

@@ -31,7 +31,7 @@ final class RouteSecurityReviewTest extends TestCase
                 self::assertSame($public ? [] : [AuthMiddleware::class, RoleMiddleware::class], $route['middleware'] ?? []);
                 $allowed = $this->expectedRoles($route['path'], $route['method']);
                 self::assertSame($allowed, $route['roles'] ?? []);
-                foreach ([null, 'ADMIN', 'STAFF', 'BHW', 'VIEWER', 'FAKE_UNKNOWN_ROLE'] as $currentRole) {
+                foreach ([null, 'ADMIN', 'STAFF', 'BHW', 'VIEWER', 'DOCTOR', 'FAKE_UNKNOWN_ROLE'] as $currentRole) {
                     $_SESSION = $currentRole === null ? [] : ['user_id' => 42];
                     $path = str_replace('{id}', '42', $route['path']);
                     $methods = $route['method'] === 'GET' ? ['GET', 'HEAD'] : ['POST'];
@@ -98,20 +98,49 @@ final class RouteSecurityReviewTest extends TestCase
         if (str_starts_with($path, '/admin/')) {
             return ['ADMIN'];
         }
-        if ($path === '/logout') {
-            return ['ADMIN', 'STAFF', 'BHW', 'VIEWER'];
+        // Spec 003 §3.2: the bare address opens the workspace for every signed-in role.
+        if ($path === '/logout' || $path === '/') {
+            return ['ADMIN', 'STAFF', 'BHW', 'VIEWER', 'DOCTOR'];
         }
         if (in_array($path, ['/reports/nutrition', '/reports/immunization'], true)) {
-            return ['ADMIN', 'STAFF', 'VIEWER'];
+            return ['ADMIN', 'STAFF', 'VIEWER', 'DOCTOR'];
         }
         if (preg_match('~/children/\{id\}/(?:edit|update|archive|restore|immunizations(?:/new)?)\z~', $path) === 1) {
             return ['ADMIN', 'STAFF'];
+        }
+        if ($path === '/reports/referrals') {
+            return ['ADMIN', 'STAFF', 'DOCTOR'];
+        }
+        if ($path === '/doctor') {
+            return ['DOCTOR'];
+        }
+        // Spec 002 §4.2: appointments are booked by any care role; status changes exclude BHW.
+        if ($path === '/appointments/{id}/status') {
+            return ['ADMIN', 'STAFF', 'DOCTOR'];
+        }
+        if ($path === '/appointments' || str_starts_with($path, '/children/{id}/appointments')) {
+            return ['ADMIN', 'STAFF', 'BHW', 'DOCTOR'];
+        }
+        // Spec 002 §4.3: medical background is managed by Admin, Health Staff and Doctor; BHW can read.
+        if ($path === '/children/{id}/attachments/{attachmentId}') {
+            return ['ADMIN', 'STAFF', 'BHW', 'DOCTOR'];
+        }
+        if (str_starts_with($path, '/children/{id}/medical/') || str_starts_with($path, '/children/{id}/attachments')) {
+            return ['ADMIN', 'STAFF', 'DOCTOR'];
+        }
+        // Spec 002 §3: Doctor records visits like Health Staff but does not register or measure.
+        if (preg_match('~/children/\{id\}/visits(?:/new)?\z~', $path) === 1) {
+            return ['ADMIN', 'STAFF', 'BHW', 'DOCTOR'];
+        }
+        if ($path === '/children/new' || ($path === '/children' && $method === 'POST')
+            || preg_match('~/children/\{id\}/measurements(?:/new)?\z~', $path) === 1) {
+            return ['ADMIN', 'STAFF', 'BHW'];
         }
         self::assertTrue(str_starts_with($path, '/children')
             || in_array($path, ['/reports/malnutrition', '/immunizations/defaulters'], true),
             'Add a spec-based expectation for ' . $method . ' ' . $path);
 
-        return ['ADMIN', 'STAFF', 'BHW'];
+        return ['ADMIN', 'STAFF', 'BHW', 'DOCTOR'];
     }
 
     private function container(array $routes): Container

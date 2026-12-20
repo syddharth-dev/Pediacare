@@ -17,6 +17,16 @@ declare(strict_types=1);
         </div>
         <?php if ($canEdit): ?><a class="profile-edit" href="<?= e('/children/' . $child['id'] . '/edit') ?>">Edit child details</a><?php endif; ?>
     </header>
+    <?php if ($underweightAlert !== null): ?>
+        <?php $view->partial('partials/underweight-alert', ['alert' => $underweightAlert]); ?>
+    <?php endif; ?>
+    <?php if ($severeAllergies !== []): ?>
+        <div class="notice notice-error" role="note" aria-label="Severe allergies">
+            <p><strong>Severe allergies:</strong>
+            <?= e(implode('; ', array_map(static fn (array $allergy): string => $allergy['allergen']
+                . ($allergy['reaction'] !== null ? ' (' . $allergy['reaction'] . ')' : ''), $severeAllergies))) ?></p>
+        </div>
+    <?php endif; ?>
     <?php if ($child['archived_at'] !== null): ?>
         <div class="notice notice-warning">
             <p>This child record is archived. Archived on <?= e($child['archived_at']) ?>.</p>
@@ -69,6 +79,9 @@ declare(strict_types=1);
     <?php if ($tab === 'growth' && $child['archived_at'] === null && $canMeasure): ?>
         <a class="profile-edit" href="<?= e('/children/' . $child['id'] . '/measurements/new') ?>">Add measurement</a>
     <?php endif; ?>
+    <?php if ($tab === 'appointments' && $child['archived_at'] === null && $canBook): ?>
+        <a class="profile-edit" href="<?= e('/children/' . $child['id'] . '/appointments/new') ?>">Book appointment</a>
+    <?php endif; ?>
     <?php if ($tab === 'visits' && $child['archived_at'] === null && $canVisit): ?>
         <a class="profile-edit" href="<?= e('/children/' . $child['id'] . '/visits/new') ?>">Record visit</a>
     <?php endif; ?>
@@ -81,6 +94,12 @@ declare(strict_types=1);
     <?php endif; ?>
     <?php if ($tab === 'visits'): ?>
         <?php require __DIR__ . '/timeline.php'; ?>
+    <?php endif; ?>
+    <?php if ($tab === 'appointments'): ?>
+        <?php require __DIR__ . '/appointments.php'; ?>
+    <?php endif; ?>
+    <?php if ($tab === 'medical'): ?>
+        <?php require __DIR__ . '/medical.php'; ?>
     <?php endif; ?>
 </section>
 <script src="/assets/js/children.js" defer></script>

@@ -146,7 +146,7 @@ final class MalnutritionReportTest extends TestCase
         self::assertSame(200, $response->status);
         self::assertStringContainsString('Showing 0–0 of 0', $response->body);
         self::assertStringContainsString('No children have a latest measurement', $response->body);
-        self::assertStringNotContainsString('/children/', $response->body);
+        self::assertDoesNotMatchRegularExpression('#/children/\d#', $response->body, 'No link to an individual child record');
     }
 
     public function test_AC03_viewer_service_cannot_bypass_route_permissions(): void

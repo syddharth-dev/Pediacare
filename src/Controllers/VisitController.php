@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Pediacare\Controllers;
 
+use Pediacare\Support\Navigation;
 use InvalidArgumentException;
 use OutOfBoundsException;
 use Pediacare\Core\Csrf;
@@ -30,7 +31,10 @@ final class VisitController
 
     public function create(Request $request, string $id): Response
     {
-        return $this->page($id, ['visit_date' => date('Y-m-d'), 'referred' => '0']);
+        $appointment = $request->query['appointment'] ?? '';
+
+        return $this->page($id, ['visit_date' => date('Y-m-d'), 'referred' => '0',
+            'appointment_id' => is_string($appointment) ? $appointment : '']);
     }
 
     public function store(Request $request, string $id): Response
@@ -40,13 +44,15 @@ final class VisitController
             return Response::redirect('/login');
         }
         try {
-            $this->visits->record($id, $request->post, (int) $user['id']);
+            $this->visits->record($id, $request->post, (int) $user['id'], null, $user['role']);
+        } catch (\DomainException $error) {
+            return new Response($error->getMessage(), 403, ['Content-Type' => 'text/plain; charset=UTF-8', 'Cache-Control' => 'no-store']);
         } catch (OutOfBoundsException) {
             return new Response('Child record not found.', 404, ['Cache-Control' => 'no-store']);
         } catch (InvalidArgumentException $error) {
             return $this->page($id, $request->post, $error->getMessage());
         }
-        $this->flash->add('Visit recorded.');
+        $this->flash->add(($request->post['appointment_id'] ?? '') !== '' ? 'Visit recorded. Appointment completed.' : 'Visit recorded.');
 
         return Response::redirect('/children/' . (int) $id . '?tab=visits');
     }
@@ -62,7 +68,7 @@ final class VisitController
             return new Response('Restore this child record before recording a visit.', 409, $headers);
         }
         $values = [];
-        foreach (['visit_date', 'reason', 'findings', 'actions', 'referred', 'referred_to', 'notes'] as $field) {
+        foreach (['visit_date', 'reason', 'findings', 'actions', 'referred', 'referred_to', 'notes', 'appointment_id'] as $field) {
             $values[$field] = is_string($input[$field] ?? null) ? $input[$field] : '';
         }
         $rows = is_array($input['supplements'] ?? null) ? $input['supplements'] : [];
@@ -75,7 +81,7 @@ final class VisitController
 
         return new Response($this->view->render('visits/create', [
             'title' => 'Record visit', 'userName' => $this->auth->currentUser()['name'] ?? null,
-            'navigation' => [['label' => 'Children', 'href' => '/children']], 'child' => $child,
+            'navigation' => Navigation::for($this->auth->currentUser()['role'] ?? '', '/children'), 'child' => $child,
             'values' => $values, 'supplementTypes' => VisitValidator::SUPPLEMENTS,
             'today' => date('Y-m-d'), 'csrfToken' => $this->csrf->token(), 'error' => $error,
         ]), $error === null ? 200 : 422, $headers);

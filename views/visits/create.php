@@ -10,6 +10,10 @@ declare(strict_types=1);
     <?php if ($error !== null): ?><div id="child-error" class="notice notice-error" role="alert" tabindex="-1"><p><?= e($error) ?></p></div><?php endif; ?>
     <form method="post" action="<?= e('/children/' . $child['id'] . '/visits') ?>" class="auth-form child-form">
         <?= csrf_field($csrfToken) ?>
+        <?php if ($values['appointment_id'] !== ''): ?>
+            <input type="hidden" name="appointment_id" value="<?= e($values['appointment_id']) ?>">
+            <p class="notice notice-info">Saving this visit marks the appointment as Completed.</p>
+        <?php endif; ?>
         <fieldset><legend>Visit details</legend><div class="child-fields">
             <div><label for="visit_date">Visit date (required)</label><input id="visit_date" name="visit_date" type="date" min="<?= e($child['date_of_birth']) ?>" max="<?= e($today) ?>" value="<?= e($values['visit_date']) ?>" autocomplete="off" required></div>
             <div><label for="reason">Reason or chief complaint (required)</label><input id="reason" name="reason" maxlength="255" value="<?= e($values['reason']) ?>" autocomplete="off" required></div>

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Pediacare\Controllers;
 
+use Pediacare\Services\WorkspaceService;
+use Pediacare\Support\Navigation;
 use Pediacare\Core\Csrf;
 use Pediacare\Core\Request;
 use Pediacare\Core\Response;
@@ -16,35 +18,25 @@ final class AuthController
     public function __construct(
         private readonly AuthService $auth,
         private readonly Csrf $csrf,
-        private readonly View $view
+        private readonly View $view,
+        private readonly ?WorkspaceService $workspace = null
     ) {
+    }
+
+    public function home(Request $request): Response
+    {
+        return Response::redirect('/login');
     }
 
     public function form(Request $request): Response
     {
         $user = $this->auth->currentUser();
-        $navigation = Permissions::allows($user['role'] ?? '', 'children.create')
-            ? [['label' => 'Children', 'href' => '/children'],
-                ['label' => 'Register child', 'href' => '/children/new']] : [];
-        if (Permissions::allows($user['role'] ?? '', 'children.read')) {
-            $navigation[] = ['label' => 'Vaccine defaulters', 'href' => '/immunizations/defaulters'];
-            $navigation[] = ['label' => 'Malnutrition list', 'href' => '/reports/malnutrition'];
-        }
-        if (Permissions::allows($user['role'] ?? '', 'users.manage')) {
-            $navigation = [...$navigation, ['label' => 'Manage users', 'href' => '/admin/users'],
-                ['label' => 'Manage puroks', 'href' => '/admin/puroks'],
-                ['label' => 'Vaccine schedule', 'href' => '/admin/schedule'], ['label' => 'Audit log', 'href' => '/admin/audit']];
-        }
-
-        if (Permissions::allows($user['role'] ?? '', 'reports.aggregate')) {
-            $navigation[] = ['label' => 'Nutritional summary', 'href' => '/reports/nutrition'];
-            $navigation[] = ['label' => 'Immunization summary', 'href' => '/reports/immunization'];
-        }
 
         return new Response($this->view->render('auth/login', [
             'title' => $user !== null ? 'Workspace' : 'Staff login', 'userName' => $user['name'] ?? null,
             'signedIn' => $user !== null, 'csrfToken' => $this->csrf->token(), 'error' => null,
-            'navigation' => $navigation,
+            'navigation' => Navigation::for($this->auth->currentUser()['role'] ?? '', '/login'),
+            'workspace' => $user !== null ? $this->workspace?->summary($user['role'] ?? '') : null,
         ]));
     }
 
@@ -56,7 +48,8 @@ final class AuthController
         if (is_string($email) && is_string($password)
             && $this->auth->login($email, $password, $request->ipAddress)
         ) {
-            return Response::redirect('/login');
+            // Spec 002 §4.1: a Doctor lands on the Doctor home; other roles keep the workspace page.
+            return Response::redirect(Permissions::allows($this->auth->currentUser()['role'] ?? '', 'doctor.home') ? '/doctor' : '/login');
         }
 
         return new Response($this->view->render('auth/login', [

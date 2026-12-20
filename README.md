@@ -528,6 +528,39 @@ apostrophe. Viewer can download and print barangay-wide aggregate nutrition and
 immunization reports, while individual malnutrition and defaulter lists remain
 restricted to Admin, Staff and BHW. Downloads and print pages use no-store headers.
 
+## Doctor portal, medical records and referrals (spec 002)
+
+See [specs/002-doctor-portal-and-medical-records](specs/002-doctor-portal-and-medical-records/spec.md)
+for the approved scope. Migrations `014`–`019` add the Doctor role and the new tables; run
+`php bin/migrate.php` and `php bin/migrate.php --test` after updating.
+
+- **Doctor role.** Admin assigns **Doctor** in Manage users. Doctors can open every child
+  record, record visits, manage medical records and their own appointments, and view reports.
+  They cannot register, measure, vaccinate or archive children, or use Admin pages. After
+  login a Doctor lands on **Doctor home** (`/doctor`): today's Scheduled appointments with
+  them, children whose latest measurement is underweight, and their recent referrals.
+- **Appointments.** Book from a child's **Appointments** tab (any care role) with an active
+  Doctor. Statuses are Scheduled, Completed, Cancelled and No-show. Completed is set only by
+  choosing **Record visit** on the appointment, which saves the visit and links it in one
+  transaction. Cancelled and No-show are set from the list or tab (Admin, Health Staff, or the
+  appointment's own Doctor). `/appointments` lists one day, filterable by doctor and status;
+  choose No-show to see missed appointments. There are no reminders.
+- **Medical records.** The child profile's **Medical** tab lists allergies, conditions and
+  diagnoses, medications and attachments. Admin, Health Staff and Doctor add, edit and archive
+  entries; BHW can view; Viewer cannot. Every change is audited in the same transaction.
+  Active severe allergies are shown at the top of the profile.
+- **Attachments.** PDF, JPG or PNG up to 5 MB, detected from the file contents. Files are
+  saved under `storage/attachments/` (or `attachments.directory` in the local config) with
+  random names and are served only through the signed-in download route. Set PHP's
+  `upload_max_filesize` to at least `6M` and `post_max_size` to at least `8M`
+  (in XAMPP's `php.ini`, then restart Apache). Include the attachment folder in backups; see
+  [backup.md](docs/backup.md).
+- **Underweight alert.** When a child's latest measurement has a weight-for-age status of
+  Underweight or Severely underweight (the existing WHO classification; no new cut-offs), the
+  profile shows an alert, and saving such a measurement shows a warning.
+- **Referral list.** `/reports/referrals` lists visits with a referral in a date range, by purok
+  and place referred to, with CSV and print output. Available to Admin, Health Staff and Doctor.
+
 ## Fake demo data
 
 For T39, `bin/seed-demo.php` creates 200 clearly labelled **FAKE** children aged

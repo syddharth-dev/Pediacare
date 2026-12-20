@@ -25,6 +25,17 @@ class MeasurementRepository
         return $statement->fetchAll();
     }
 
+    /** The newest measurement by date, then by ID for same-date entries (as in the malnutrition list). */
+    public function latestForChild(int $childId): ?array
+    {
+        $statement = $this->pdo->prepare('SELECT measured_at, wfa_z, wfa_status FROM measurements
+            WHERE child_id = :child_id ORDER BY measured_at DESC, id DESC LIMIT 1');
+        $statement->execute(['child_id' => $childId]);
+        $row = $statement->fetch();
+
+        return $row === false ? null : $row;
+    }
+
     public function insert(array $data): int
     {
         if (!$this->pdo->inTransaction()) {

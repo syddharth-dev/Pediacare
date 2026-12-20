@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Pediacare\Controllers;
 
+use Pediacare\Support\Navigation;
 use InvalidArgumentException;
 use Pediacare\Core\Csrf;
 use Pediacare\Core\Request;
@@ -45,8 +46,7 @@ final class DefaulterController
 
         return new Response($this->view->render('immunizations/defaulters', [
             'title' => 'Vaccine defaulter list', 'userName' => $this->auth->currentUser()['name'] ?? null,
-            'navigation' => [['label' => 'Children', 'href' => '/children'],
-                ['label' => 'Vaccine defaulters', 'href' => '/immunizations/defaulters', 'current' => true]],
+            'navigation' => Navigation::for($this->auth->currentUser()['role'] ?? '', '/immunizations/defaulters'),
             'results' => $results, 'puroks' => $this->puroks->all(), 'error' => $error,
             'csrfToken' => $this->csrf->token(),
             'previousUrl' => $results['page'] > 1 ? $pageUrl($results['page'] - 1) : null,

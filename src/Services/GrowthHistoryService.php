@@ -54,4 +54,10 @@ final class GrowthHistoryService
 
         return ['history' => $history, 'chartJson' => $chart, 'omitted' => $omitted];
     }
+
+    /** Spec 002 §4.4 (AC-21): alert from the latest measurement only. */
+    public function underweightAlert(int $childId): ?\Pediacare\Domain\Growth\UnderweightAlert
+    {
+        return \Pediacare\Domain\Growth\UnderweightAlert::fromMeasurement($this->measurements->latestForChild($childId));
+    }
 }

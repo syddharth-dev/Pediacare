@@ -123,7 +123,7 @@ final class MeasurementWorkflowTest extends TestCase
         $dom = new DOMDocument();
         @$dom->loadHTML($response->body);
         $xpath = new DOMXPath($dom);
-        self::assertSame(1, $xpath->query('//form[@method="post"]//input[@name="_csrf_token"]')->length);
+        self::assertSame(1, $xpath->query('//main//form[@method="post"]//input[@name="_csrf_token"]')->length);
         foreach (['measured_at', 'weight_kg', 'height_cm', 'muac_cm', 'position'] as $name) {
             $field = $xpath->query('//*[@name="' . $name . '"]')->item(0);
             self::assertNotNull($field);
